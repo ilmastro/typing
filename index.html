@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title>WikiType - Blind Typing Trainer</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="stylesheet" href="styles.css" />
+	</head>
+	<body>
+		<header class="bt-header">
+			<div class="bt-title-block">
+				<div class="bt-logo">WikiType</div>
+				<div class="bt-subtitle">Wikipedia powered touch typing trainer</div>
+			</div>
+			<div class="bt-header-stats">
+				<div class="bt-tag">Local-first • No account • No tracking</div>
+			</div>
+		</header>
+
+		<main class="bt-main">
+			<!-- LEFT: Controls -->
+			<section class="bt-panel bt-panel-controls">
+				<h2>Source & Session</h2>
+
+				<div class="bt-section">
+					<label class="bt-label" for="wikiInput">
+						Wikipedia article
+						<span class="bt-hint">
+							Paste a Wikipedia URL or just a title (e.g.
+							<code>Stoicism</code>).
+						</span>
+					</label>
+					<input
+						id="wikiInput"
+						class="bt-input"
+						type="text"
+						placeholder='e.g. "Philosophy" or "SpaceX"'
+					/>
+					<div class="bt-form-row">
+						<button id="loadArticleBtn" class="bt-button-primary">
+							Load article
+						</button>
+						<button id="useSampleBtn" class="bt-button-ghost">Demo</button>
+					</div>
+					<div id="articleStatus" class="bt-status-line bt-status-muted">
+						Waiting for article…
+					</div>
+				</div>
+
+				<div class="bt-section">
+					<h3>Session options</h3>
+
+					<!-- NEW: Time Limit Selector -->
+					<div class="bt-option-row">
+						<label for="timeSelect" class="bt-label-inline">
+							Time Limit
+							<span class="bt-hint">Session duration</span>
+						</label>
+						<select id="timeSelect" class="bt-input" style="width: auto">
+							<option value="60">1 Minute</option>
+							<option value="120">2 Minutes</option>
+							<option value="300">5 Minutes</option>
+							<option value="0">Endless</option>
+						</select>
+					</div>
+
+					<div class="bt-option-row">
+						<label for="chunkSizeRange" class="bt-label-inline">
+							Chunk length
+							<span class="bt-hint">Chars per block</span>
+						</label>
+						<div class="bt-slider-group">
+							<input
+								id="chunkSizeRange"
+								type="range"
+								min="160"
+								max="520"
+								step="40"
+								value="260"
+							/>
+							<div class="bt-slider-meta">
+								<span id="chunkSizeLabel">260 chars</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="bt-option-row">
+						<label class="bt-toggle">
+							<input id="blindModeToggle" type="checkbox" />
+							<span>Blind mode (hide text)</span>
+						</label>
+					</div>
+
+					<div class="bt-option-row">
+						<label class="bt-toggle">
+							<input id="autoAdvanceToggle" type="checkbox" checked />
+							<span>Auto-advance chunks</span>
+						</label>
+					</div>
+
+					<div class="bt-form-row bt-session-buttons">
+						<button id="startSessionBtn" class="bt-button-primary">
+							Start session
+						</button>
+						<button id="restartChunkBtn" class="bt-button-text" disabled>
+							Retry chunk
+						</button>
+						<button id="nextChunkBtn" class="bt-button-text" disabled>
+							Skip chunk
+						</button>
+					</div>
+				</div>
+
+				<div class="bt-section">
+					<h3>Focus helpers</h3>
+					<div class="bt-pill-row">
+						<button id="focusTypingBtn" class="bt-button-pill bt-active">
+							Typing focus
+						</button>
+						<button id="focusHeatmapBtn" class="bt-button-pill">
+							Heatmap focus
+						</button>
+					</div>
+					<p class="bt-hint">
+						Use these when you want to alternate between raw speed and accuracy
+						drills on your weakest keys.
+					</p>
+					<button id="practiceWorstKeysBtn" class="bt-button-ghost" disabled>
+						Drill weakest keys
+					</button>
+					<p id="worstKeysMeta" class="bt-hint bt-status-muted">
+						Not enough data yet. Type a bit first.
+					</p>
+				</div>
+			</section>
+
+			<!-- RIGHT: Typing area + heatmap -->
+			<section class="bt-panel bt-panel-main">
+				<div class="bt-panel-main-top">
+					<div class="bt-main-header">
+						<h2>Typing session</h2>
+						<div class="bt-main-header-right">
+							<div class="bt-badge" id="articleTitleBadge">
+								No article loaded
+							</div>
+							<div class="bt-badge-soft" id="chunkIndexBadge">Chunk – / –</div>
+						</div>
+					</div>
+
+					<div class="bt-stats-bar">
+						<div class="bt-stat">
+							<div class="bt-stat-label">WPM</div>
+							<div class="bt-stat-value" id="wpmDisplay">0</div>
+						</div>
+						<div class="bt-stat">
+							<div class="bt-stat-label">Accuracy</div>
+							<div class="bt-stat-value" id="accuracyDisplay">100%</div>
+						</div>
+						<div class="bt-stat">
+							<div class="bt-stat-label">Characters</div>
+							<div class="bt-stat-value" id="charsDisplay">0 / 0</div>
+						</div>
+						<div class="bt-stat">
+							<div class="bt-stat-label">Time</div>
+							<div class="bt-stat-value" id="timeDisplay">0.0 s</div>
+						</div>
+					</div>
+
+					<div class="bt-progress-shell">
+						<div class="bt-progress-label">
+							<span>Article progress</span>
+							<span id="progressPercentLabel">0%</span>
+						</div>
+						<div class="bt-progress-bar">
+							<div id="progressBarInner" class="bt-progress-bar-inner"></div>
+						</div>
+					</div>
+
+					<div class="bt-text-shell">
+						<div class="bt-text-header">
+							<div class="bt-text-label">
+								Reference chunk
+								<span id="visibilityBadge" class="bt-badge-soft">Visible</span>
+							</div>
+							<button id="toggleReferenceBtn" class="bt-button-text">
+								Toggle visibility
+							</button>
+						</div>
+						<div id="referenceText" class="bt-reference-text">
+							Load an article and start a session to begin.
+						</div>
+					</div>
+
+					<div class="bt-text-shell">
+						<div class="bt-text-header">
+							<div class="bt-text-label">Your typing</div>
+							<button id="clearInputBtn" class="bt-button-text">Clear</button>
+						</div>
+						<textarea
+							id="typingInput"
+							class="bt-typing-input"
+							spellcheck="false"
+							autocomplete="off"
+							autocorrect="off"
+							autocapitalize="off"
+							disabled
+						></textarea>
+						<div id="feedbackLine" class="bt-status-line bt-status-muted">
+							Press “Start session” to unlock typing.
+						</div>
+					</div>
+				</div>
+
+				<div class="bt-panel-main-bottom">
+					<div class="bt-heatmap-header">
+						<h3>Keyboard heatmap</h3>
+						<div class="bt-heatmap-legend">
+							<span class="hm-dot hm-cold"></span
+							><span class="bt-hint">cold</span>
+							<span class="hm-dot hm-warm"></span
+							><span class="bt-hint">warm</span>
+							<span class="hm-dot hm-hot"></span
+							><span class="bt-hint">hot</span>
+						</div>
+					</div>
+					<div id="keyboardHeatmap" class="bt-keyboard">
+						<!-- rows inserted via JS -->
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<!-- NEW: Results Modal -->
+		<div id="resultsModal" class="bt-modal-backdrop hidden">
+			<div class="bt-modal-content">
+				<h2 class="bt-modal-title">Session Complete</h2>
+				<p class="bt-subtitle">Here is how you performed.</p>
+
+				<div class="bt-results-grid">
+					<div class="bt-result-card">
+						<div class="bt-stat-label">Net WPM</div>
+						<div class="bt-stat-value bt-highlight-blue" id="resWpm">0</div>
+					</div>
+					<div class="bt-result-card">
+						<div class="bt-stat-label">Accuracy</div>
+						<div class="bt-stat-value bt-highlight-mint" id="resAcc">0%</div>
+					</div>
+					<div class="bt-result-card">
+						<div class="bt-stat-label">Raw WPM</div>
+						<div class="bt-stat-value" id="resRaw">0</div>
+					</div>
+					<div class="bt-result-card">
+						<div class="bt-stat-label">Characters</div>
+						<div class="bt-stat-value" id="resChars">0</div>
+					</div>
+				</div>
+
+				<div class="bt-insight-box">
+					<h3>Coach's Insight</h3>
+					<p id="resInsight">Analyzing performance...</p>
+				</div>
+
+				<div class="bt-modal-actions">
+					<button id="modalRestartBtn" class="bt-button-primary">
+						Restart Session
+					</button>
+					<button id="modalCloseBtn" class="bt-button-ghost">Close</button>
+				</div>
+			</div>
+		</div>
+
+		<script src="app.js"></script>
+	</body>
+</html>
